@@ -10,7 +10,7 @@ export default function SavedCans({ cans, onBack, onEditCan, onNewCustomizer }) 
   };
 
   return (
-    <div className="flex flex-col h-full justify-between bg-zinc-950 text-white select-none">
+    <div className="flex flex-col h-full justify-between bg-zinc-950/75 text-white select-none">
       
       {/* Top bar */}
       <div className="flex items-center justify-between p-4 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
@@ -29,10 +29,21 @@ export default function SavedCans({ cans, onBack, onEditCan, onNewCustomizer }) 
         </button>
       </div>
 
-      {/* Lista de Latas Guardadas */}
+      {/* Área de Scroll com Banner PNG + Lista */}
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        
+        {/* BANNER ESTÁTICO PNG */}
+        <div className="w-full rounded-2xl overflow-hidden border border-zinc-800 shadow-md shrink-0">
+          <img
+            src="/MOnster_banner2.jpg"
+            alt="Banner Coleção Monster"
+            className="w-full h-40 object-cover block"
+          />
+        </div>
+
+        {/* Lista de Latas Guardadas */}
         {cans.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center space-y-3 text-zinc-500">
+          <div className="py-12 flex flex-col items-center justify-center text-center space-y-3 text-zinc-500">
             <Sparkles size={36} className="text-zinc-700" />
             <p className="text-sm">Ainda não tens nenhuma lata guardada.<br/>Cria uma no customizador!</p>
           </div>
@@ -41,7 +52,7 @@ export default function SavedCans({ cans, onBack, onEditCan, onNewCustomizer }) 
             <div 
               key={idx}
               onClick={() => onEditCan(item, idx)}
-              className="p-4 bg-zinc-900/80 hover:bg-zinc-800/80 border border-zinc-800 hover:border-green-500/50 rounded-2xl flex items-center justify-between shadow-md relative overflow-hidden transition-all cursor-pointer group"
+              className="p-4 bg-zinc-900/85 hover:bg-zinc-800/90 border border-zinc-800 hover:border-green-500/50 rounded-2xl flex items-center justify-between shadow-md relative overflow-hidden transition-all cursor-pointer group"
             >
               {/* Barra lateral com a cor da lata */}
               <div 
@@ -74,7 +85,7 @@ export default function SavedCans({ cans, onBack, onEditCan, onNewCustomizer }) 
         )}
       </div>
 
-      <div className="p-3 text-center text-[10px] text-zinc-600 border-t border-zinc-900">
+      <div className="p-3 text-center text-[10px] text-zinc-500 border-t border-zinc-900 bg-zinc-950/80">
         Clica numa lata para editá-la diretamente.
       </div>
     </div>
