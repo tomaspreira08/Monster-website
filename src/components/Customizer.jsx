@@ -1,10 +1,16 @@
-import { useState } from 'react';
-import { ArrowLeft, Palette, Grid, Type, Sparkles, Check } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { ArrowLeft, Palette, Grid, Type, Sparkles, Check, Pipette } from 'lucide-react';
 import CanScene from './Can3D';
 import { FLAVORS } from '../data/flavors';
 
-const CAN_COLORS = ['#121214', '#ffffff', '#dc2626', '#2563eb', '#16a34a', '#9333ea', '#ea580c', '#eab308'];
-const PATTERN_COLORS = ['#84cc16', '#ffffff', '#000000', '#38bdf8', '#f43f5e', '#facc15', '#c084fc', '#fb923c'];
+const CAN_COLORS = [
+  '#121214', '#ffffff', '#dc2626', '#2563eb', '#16a34a', '#9333ea', '#ea580c', '#eab308',
+  '#06b6d4', '#ec4899', '#14b8a6', '#a855f7'
+];
+const PATTERN_COLORS = [
+  '#84cc16', '#ffffff', '#000000', '#38bdf8', '#f43f5e', '#facc15', '#c084fc', '#fb923c',
+  '#22d3ee', '#f472b6', '#4ade80', '#a3e635'
+];
 const PATTERNS = [
   { id: 'claws', name: 'Garras' },
   { id: 'cyber', name: 'Cyber' },
@@ -23,11 +29,223 @@ const FONTS = [
   { id: 'cyber', name: 'Futurista', css: 'font-extrabold tracking-widest uppercase not-italic', style: { fontFamily: 'Orbitron, Rajdhani, sans-serif' } },
   { id: 'street', name: 'Street', css: 'font-black italic tracking-normal', style: { fontFamily: '"Arial Black", Impact, sans-serif' } },
   { id: 'mono', name: 'Mono', css: 'font-mono font-bold tracking-tight not-italic', style: { fontFamily: '"Courier New", monospace' } },
-  { id: 'classic', name: 'Clássica', css: 'font-serif font-bold italic', style: { fontFamily: 'Georgia, serif' } },
+  { id: 'tribal', name: 'Tribal', css: 'font-black tracking-wider uppercase not-italic', style: { fontFamily: '"Cinzel Decorative", "Papyrus", Georgia, serif' } },
   { id: 'gothic', name: 'Gótica', css: 'font-normal tracking-normal not-italic', style: { fontFamily: '"UnifrakturMaguntia", "Old English Text MT", Georgia, serif' } },
   { id: 'arcade', name: 'Arcade', css: 'font-normal tracking-tight not-italic text-[10px]', style: { fontFamily: '"Press Start 2P", "VT323", "Courier New", monospace' } },
   { id: 'brush', name: 'Brush', css: 'font-bold italic tracking-normal text-sm', style: { fontFamily: '"Brush Script MT", "Segoe Script", cursive' } },
 ];
+
+function hexToHsv(hex) {
+  let clean = (hex || '#000000').replace('#', '').trim();
+  if (clean.length === 3) {
+    clean = clean.split('').map(c => c + c).join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return { h: 120, s: 100, v: 50 };
+  }
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  const s = max === 0 ? 0 : (d / max) * 100;
+  const v = max * 100;
+
+  return { h: Math.round(h), s: Math.round(s), v: Math.round(v) };
+}
+
+function hsvToHex(h, s, v) {
+  const sat = s / 100;
+  const val = v / 100;
+  const c = val * sat;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = val - c;
+
+  let r1 = 0, g1 = 0, b1 = 0;
+  if (h >= 0 && h < 60) { r1 = c; g1 = x; b1 = 0; }
+  else if (h >= 60 && h < 120) { r1 = x; g1 = c; b1 = 0; }
+  else if (h >= 120 && h < 180) { r1 = 0; g1 = c; b1 = x; }
+  else if (h >= 180 && h < 240) { r1 = 0; g1 = x; b1 = c; }
+  else if (h >= 240 && h < 300) { r1 = x; g1 = 0; b1 = c; }
+  else { r1 = c; g1 = 0; b1 = x; }
+
+  const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`.toUpperCase();
+}
+
+function MiniColorPicker({ value, onChange, label }) {
+  const boxRef = useRef(null);
+  const hueRef = useRef(null);
+  const [hsv, setHsv] = useState(() => hexToHsv(value));
+  const [hexInput, setHexInput] = useState(value.toUpperCase());
+  const [draggingBox, setDraggingBox] = useState(false);
+  const [draggingHue, setDraggingHue] = useState(false);
+
+  useEffect(() => {
+    const upper = (value || '#000000').toUpperCase();
+    setHexInput(upper);
+    if (/^#[0-9A-F]{6}$/.test(upper)) {
+      const nextHsv = hexToHsv(upper);
+      setHsv(prev => {
+        if (hsvToHex(prev.h, prev.s, prev.v) === upper) return prev;
+        return nextHsv;
+      });
+    }
+  }, [value]);
+
+  const updateFromBox = (clientX, clientY) => {
+    if (!boxRef.current) return;
+    const rect = boxRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+    const s = Math.round((x / rect.width) * 100);
+    const v = Math.round((1 - y / rect.height) * 100);
+    const next = { ...hsv, s, v };
+    setHsv(next);
+    const hex = hsvToHex(next.h, next.s, next.v);
+    setHexInput(hex);
+    onChange(hex);
+  };
+
+  const updateFromHue = (clientX) => {
+    if (!hueRef.current) return;
+    const rect = hueRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+    const h = Math.round((x / rect.width) * 360);
+    const next = { ...hsv, h };
+    setHsv(next);
+    const hex = hsvToHex(next.h, next.s, next.v);
+    setHexInput(hex);
+    onChange(hex);
+  };
+
+  useEffect(() => {
+    const handleMove = (e) => {
+      const point = e.touches ? e.touches[0] : e;
+      if (draggingBox) updateFromBox(point.clientX, point.clientY);
+      if (draggingHue) updateFromHue(point.clientX);
+    };
+    const handleUp = () => {
+      setDraggingBox(false);
+      setDraggingHue(false);
+    };
+    if (draggingBox || draggingHue) {
+      window.addEventListener('mousemove', handleMove);
+      window.addEventListener('mouseup', handleUp);
+      window.addEventListener('touchmove', handleMove);
+      window.addEventListener('touchend', handleUp);
+    }
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', handleUp);
+      window.removeEventListener('touchmove', handleMove);
+      window.removeEventListener('touchend', handleUp);
+    };
+  });
+
+  const handleHexChange = (e) => {
+    let val = e.target.value.toUpperCase();
+    if (!val.startsWith('#')) val = '#' + val.replace('#', '');
+    setHexInput(val);
+    if (/^#[0-9A-F]{6}$/.test(val)) {
+      setHsv(hexToHsv(val));
+      onChange(val);
+    }
+  };
+
+  const pureHueHex = hsvToHex(hsv.h, 100, 100);
+
+  return (
+    <div className="bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
+          <Pipette size={12} className="text-green-400" /> {label}
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          <span
+            className="w-5 h-5 rounded-md border border-zinc-600 shrink-0"
+            style={{ backgroundColor: /^#[0-9A-F]{6}$/i.test(hexInput) ? hexInput : value }}
+          />
+          <input
+            type="text"
+            maxLength={7}
+            value={hexInput}
+            onChange={handleHexChange}
+            placeholder="#84CC16"
+            className="w-20 bg-zinc-900 border border-zinc-700 focus:border-green-500 rounded-md px-2 py-0.5 text-[11px] font-mono text-white uppercase outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-[1fr_76px] gap-2.5 items-center">
+        {/* Quadro Sat / Valor */}
+        <div
+          ref={boxRef}
+          onMouseDown={(e) => {
+            setDraggingBox(true);
+            updateFromBox(e.clientX, e.clientY);
+          }}
+          onTouchStart={(e) => {
+            setDraggingBox(true);
+            updateFromBox(e.touches[0].clientX, e.touches[0].clientY);
+          }}
+          className="relative h-14 rounded-lg cursor-crosshair overflow-hidden border border-zinc-700 touch-none"
+          style={{
+            backgroundColor: pureHueHex,
+            backgroundImage:
+              'linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)',
+          }}
+        >
+          <div
+            className="w-3 h-3 rounded-full border-2 border-white shadow-[0_0_3px_#000] -translate-x-1.5 -translate-y-1.5 pointer-events-none"
+            style={{
+              left: `${hsv.s}%`,
+              top: `${100 - hsv.v}%`,
+            }}
+          />
+        </div>
+
+        {/* Barra de Matiz + Swatches rápidos */}
+        <div className="space-y-1.5">
+          <div
+            ref={hueRef}
+            onMouseDown={(e) => {
+              setDraggingHue(true);
+              updateFromHue(e.clientX);
+            }}
+            onTouchStart={(e) => {
+              setDraggingHue(true);
+              updateFromHue(e.touches[0].clientX);
+            }}
+            className="relative h-3 rounded-full cursor-pointer border border-zinc-700 touch-none"
+            style={{
+              background: 'linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)',
+            }}
+          >
+            <div
+              className="w-2.5 h-3.5 rounded-sm bg-white border border-black -translate-x-1 -translate-y-[1px] pointer-events-none"
+              style={{ left: `${(hsv.h / 360) * 100}%` }}
+            />
+          </div>
+
+          <div className="text-[10px] font-mono text-zinc-500 text-center">
+            H:{hsv.h}° S:{hsv.s}% V:{hsv.v}%
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Customizer({ flavor, initialData, isEditing, onBack, onSave }) {
   const [selectedFlavor, setSelectedFlavor] = useState(
@@ -42,6 +260,7 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
   const [customName, setCustomName] = useState(initialData ? initialData.customName : 'O TEU NOME AQUI');
   const [fontStyle, setFontStyle] = useState(initialData?.fontStyle || 'impact');
   const [fontScale, setFontScale] = useState(initialData?.fontScale || 1);
+  const [colorTarget, setColorTarget] = useState('can');
 
   const [activeTab, setActiveTab] = useState(!selectedFlavor ? 'flavor' : 'color');
 
@@ -59,6 +278,9 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
   };
 
   const currentFont = FONTS.find(f => f.id === fontStyle);
+  const activeSwatches = colorTarget === 'can' ? CAN_COLORS : PATTERN_COLORS;
+  const activeColorValue = colorTarget === 'can' ? canColor : patternColor;
+  const setActiveColorValue = colorTarget === 'can' ? setCanColor : setPatternColor;
 
   return (
     <div className="flex flex-col h-full justify-between bg-zinc-950 text-white select-none">
@@ -105,7 +327,7 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
       </div>
 
       {/* Área 3D */}
-      <div className="flex-1 relative min-h-[300px]">
+      <div className="flex-1 relative min-h-[260px]">
         <CanScene 
           canColor={canColor}
           patternColor={patternColor}
@@ -118,7 +340,7 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
       </div>
 
       {/* Painel de Controlo Inferior */}
-      <div className="bg-zinc-900 border-t border-zinc-800 p-4 rounded-t-3xl space-y-4 z-10">
+      <div className="bg-zinc-900 border-t border-zinc-800 p-4 rounded-t-3xl space-y-3.5 z-10">
         
         {/* Tabs de Navegação */}
         <div className="grid grid-cols-4 gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800/80">
@@ -163,11 +385,11 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
         </div>
 
         {/* Conteúdo das Tabs */}
-        <div className="min-h-[145px] flex flex-col justify-center">
+        <div className="min-h-[155px] flex flex-col justify-center">
           
           {/* ABA 1: SABORES */}
           {activeTab === 'flavor' && (
-            <div className="grid grid-cols-2 gap-2 max-h-[145px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 gap-2 max-h-[155px] overflow-y-auto pr-1">
               {FLAVORS.map((item) => {
                 const isSelected = selectedFlavor?.name === item.name;
                 return (
@@ -196,44 +418,57 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
 
           {/* ABA 2: CORES */}
           {activeTab === 'color' && (
-            <div className="space-y-3">
-              <div>
-                <span className="text-[11px] text-zinc-400 uppercase font-semibold block mb-1.5">Base da Lata</span>
-                <div className="flex justify-between gap-1.5">
-                  {CAN_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setCanColor(c)}
-                      className={`w-8 h-8 rounded-full border-2 cursor-pointer transition-transform ${
-                        canColor === c ? 'border-green-400 scale-110' : 'border-zinc-700'
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setColorTarget('can')}
+                  className={`py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    colorTarget === 'can' ? 'bg-zinc-800 text-white border border-zinc-700' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full border border-white/40" style={{ backgroundColor: canColor }} />
+                  Base da Lata
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorTarget('pattern')}
+                  className={`py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                    colorTarget === 'pattern' ? 'bg-zinc-800 text-white border border-zinc-700' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full border border-white/40" style={{ backgroundColor: patternColor }} />
+                  Garras e Detalhes
+                </button>
               </div>
 
-              <div>
-                <span className="text-[11px] text-zinc-400 uppercase font-semibold block mb-1.5">Cor das Garras e Detalhes</span>
-                <div className="flex justify-between gap-1.5">
-                  {PATTERN_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setPatternColor(c)}
-                      className={`w-8 h-8 rounded-full border-2 cursor-pointer transition-transform ${
-                        patternColor === c ? 'border-white scale-110' : 'border-zinc-700'
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
+              <div className="flex gap-1.5 overflow-x-auto py-0.5">
+                {activeSwatches.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setActiveColorValue(c)}
+                    className={`w-6 h-6 rounded-full border-2 shrink-0 cursor-pointer transition-transform ${
+                      activeColorValue.toUpperCase() === c.toUpperCase()
+                        ? 'border-green-400 scale-110'
+                        : 'border-zinc-700'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
               </div>
+
+              <MiniColorPicker
+                label={colorTarget === 'can' ? 'Cor Personalizada (Base)' : 'Cor Personalizada (Garras)'}
+                value={activeColorValue}
+                onChange={setActiveColorValue}
+              />
             </div>
           )}
 
           {/* ABA 3: PADRÃO */}
           {activeTab === 'pattern' && (
-            <div className="grid grid-cols-2 gap-2 max-h-[145px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 gap-2 max-h-[155px] overflow-y-auto pr-1">
               {PATTERNS.map((pat) => (
                 <button
                   key={pat.id}

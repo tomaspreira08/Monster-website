@@ -24,10 +24,10 @@ const FONT_CONFIGS = {
     weight: '700',
     italic: false,
   },
-  classic: {
-    family: 'Georgia, "Times New Roman", serif',
-    weight: '700',
-    italic: true,
+  tribal: {
+    family: '"Cinzel Decorative", "Papyrus", Georgia, serif',
+    weight: '900',
+    italic: false,
   },
   gothic: {
     family: '"UnifrakturMaguntia", "Old English Text MT", Georgia, serif',
