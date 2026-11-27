@@ -384,7 +384,7 @@ export default function CanScene({
     <div className="w-full h-full relative cursor-grab active:cursor-grabbing">
       {/* Imagem PNG no canto superior direito a indicar rotação 360° */}
       <img
-        src="/360.png"
+        src="/360_3.png"
         alt="Rotação 360 graus"
         className={`absolute top-3 right-3 z-10 w-12 h-12 
           `}
