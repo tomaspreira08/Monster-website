@@ -21,7 +21,7 @@ const FLAVORS = {
 const questions = [
   {
     id: 1,
-    question: "Qual é o tipo de fruta que domina o teu palato ideal?",
+    question: "Qual o tipo de fruta que domina o teu paladar?",
     options: [
       { label: "Frutos vermelhos e silvestres (mirtilo, uva, açaí)", points: { ultrared: 3, pipeline: 1 } },
       { label: "Frutas tropicais e sumarentas (manga, maracujá, goiaba)", points: { fiesta: 3, pipeline: 3, paradise: 1 } },
@@ -30,7 +30,7 @@ const questions = [
   },
   {
     id: 2,
-    question: "Como preferes o balanço de açúcar e doçura na tua bebida?",
+    question: "Como preferes equilibrio de doçura na tua bebida?",
     options: [
       { label: "Super doce, intenso e encorpado na boca", points: { pipeline: 3, green: 3, doctor: 1 } },
       { label: "Equilibrado, frutado mas leve", points: { fiesta: 2, paradise: 2, ultrared: 2 } },
