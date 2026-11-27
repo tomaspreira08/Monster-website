@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
@@ -320,28 +320,50 @@ function CylinderCan({
 
   return (
     <group rotation={[0, -Math.PI, 0]}>
-      <mesh position={[0, 0, 0]}>
-        <cylinderGeometry args={[1.2, 1.2, 4.5, 64]} />
+      {/* Corpo Principal da Lata com a Textura Embrulhada */}
+      <mesh position={[0, 0, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.2, 1.2, 4.4, 72]} />
         <meshStandardMaterial
           map={texture}
-          metalness={0.55}
-          roughness={0.28}
+          metalness={0.62}
+          roughness={0.24}
         />
       </mesh>
 
-      <mesh position={[0, 2.32, 0]}>
-        <cylinderGeometry args={[1.05, 1.2, 0.22, 64]} />
-        <meshStandardMaterial color="#e4e4e7" metalness={0.95} roughness={0.15} />
+      {/* Cravagem / Anel Superior do Corpo */}
+      <mesh position={[0, 2.21, 0]}>
+        <cylinderGeometry args={[1.21, 1.21, 0.04, 72]} />
+        <meshStandardMaterial color="#d4d4d8" metalness={0.92} roughness={0.18} />
       </mesh>
 
-      <mesh position={[0, 2.44, 0]}>
-        <cylinderGeometry args={[1.05, 1.05, 0.04, 64]} />
-        <meshStandardMaterial color="#d4d4d8" metalness={0.95} roughness={0.2} />
+      {/* Ombro / Rebordo Superior Metálico */}
+      <mesh position={[0, 2.33, 0]}>
+        <cylinderGeometry args={[1.03, 1.2, 0.22, 72]} />
+        <meshStandardMaterial color="#e4e4e7" metalness={0.96} roughness={0.14} />
       </mesh>
 
-      <mesh position={[0, -2.32, 0]}>
-        <cylinderGeometry args={[1.2, 1.05, 0.22, 64]} />
-        <meshStandardMaterial color="#a1a1aa" metalness={0.95} roughness={0.2} />
+      {/* Tampa Superior */}
+      <mesh position={[0, 2.45, 0]}>
+        <cylinderGeometry args={[1.03, 1.03, 0.03, 72]} />
+        <meshStandardMaterial color="#d4d4d8" metalness={0.95} roughness={0.18} />
+      </mesh>
+
+      {/* Patilha / Pull Tab no Topo */}
+      <mesh position={[0, 2.485, 0.18]} rotation={[0, 0, 0]}>
+        <boxGeometry args={[0.24, 0.03, 0.52]} />
+        <meshStandardMaterial color="#f4f4f5" metalness={0.96} roughness={0.12} />
+      </mesh>
+
+      {/* Rebordo Inferior Metálico */}
+      <mesh position={[0, -2.31, 0]}>
+        <cylinderGeometry args={[1.2, 1.05, 0.22, 72]} />
+        <meshStandardMaterial color="#a1a1aa" metalness={0.94} roughness={0.22} />
+      </mesh>
+
+      {/* Base Inferior Fechada */}
+      <mesh position={[0, -2.43, 0]}>
+        <cylinderGeometry args={[1.05, 1.05, 0.03, 72]} />
+        <meshStandardMaterial color="#71717a" metalness={0.9} roughness={0.28} />
       </mesh>
     </group>
   );
@@ -356,8 +378,18 @@ export default function CanScene({
   fontStyle,
   fontScale,
 }) {
+  const [hasInteracted, setHasInteracted] = useState(false);
+
   return (
     <div className="w-full h-full relative cursor-grab active:cursor-grabbing">
+      {/* Imagem PNG no canto superior direito a indicar rotação 360° */}
+      <img
+        src="/360.png"
+        alt="Rotação 360 graus"
+        className={`absolute top-3 right-3 z-10 w-12 h-12 
+          `}
+      />
+
       <Canvas camera={{ position: [0, 0, 6.8], fov: 48 }}>
         <ambientLight intensity={1.6} />
         <directionalLight position={[5, 5, 5]} intensity={2.2} />
@@ -378,6 +410,7 @@ export default function CanScene({
           enablePan={false}
           minPolarAngle={Math.PI / 3.5}
           maxPolarAngle={Math.PI / 1.4}
+          onStart={() => setHasInteracted(true)}
         />
       </Canvas>
     </div>
