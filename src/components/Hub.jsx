@@ -33,7 +33,7 @@ export default function Hub({ onStartQuiz, onDirectCustomizer, onViewSaved, save
         <motion.button
           whileTap={{ scale: 0.96 }}
           onClick={onStartQuiz}
-          className="w-full p-4 bg-gradient-to-r from-black to-emerald-500 rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-900/30 text-left cursor-pointer"
+          className="w-full p-4 bg-gradient-to-r from-black to-[#B0DE67] rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-900/30 text-left cursor-pointer"
         >
           <div>
             <div className="text-xl">Quiz de Sabor</div>
@@ -49,7 +49,7 @@ export default function Hub({ onStartQuiz, onDirectCustomizer, onViewSaved, save
             color: '#121214',
             description: 'O clássico para personalização livre.'
           })}
-          className="w-full p-4 bg-gradient-to-r from-black to-emerald-500 rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-900/30 text-left cursor-pointer"
+          className="w-full p-4 bg-gradient-to-r from-black to-[#B0DE67] rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-900/30 text-left cursor-pointer"
         >
           <div>
             <div className="text-xl text-white">Criar do Zero</div>
@@ -61,10 +61,10 @@ export default function Hub({ onStartQuiz, onDirectCustomizer, onViewSaved, save
         <motion.button
           whileTap={{ scale: 0.96 }}
           onClick={onViewSaved}
-          className="w-full p-4 bg-gradient-to-r from-emerald-600 to-black rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-700/30 text-left cursor-pointer"
+          className="w-full p-4 bg-gradient-to-r from-[#B0DE67] to-black rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-700/30 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <div className="bg-green-500/20 p-2.5 rounded-lg text-green-400">
+            <div className="bg-green-200/20 p-2.5 rounded-lg text-green-400">
               <Bookmark size={18} />
             </div>
             <div>
