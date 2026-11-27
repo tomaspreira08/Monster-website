@@ -39,7 +39,6 @@ export default function Hub({ onStartQuiz, onDirectCustomizer, onViewSaved, save
             <div className="text-xl">Quiz de Sabor</div>
             <div className="text-xs text-green-100/80 font-normal">Descobre o sabor perfeito para ti</div>
           </div>
-          <div className="bg-black/20 p-3 rounded-xl">👉</div>
         </motion.button>
 
         {/* Opção 2: Criar do Zero */}
@@ -56,7 +55,6 @@ export default function Hub({ onStartQuiz, onDirectCustomizer, onViewSaved, save
             <div className="text-xl text-white">Criar do Zero</div>
             <div className="text-xs text-zinc-300 font-normal">Salta o quiz e personaliza já</div>
           </div>
-          <div className="bg-black/20 p-3 rounded-xl">🎨</div>
         </motion.button>
 
         {/* Opção 3: Ver Latas Guardadas */}
