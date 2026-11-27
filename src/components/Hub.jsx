@@ -64,7 +64,7 @@ export default function Hub({ onStartQuiz, onDirectCustomizer, onViewSaved, save
           className="w-full p-4 bg-gradient-to-r from-[#B0DE67] to-black rounded-2xl font-bold flex items-center justify-between shadow-lg shadow-green-700/30 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <div className="bg-green-50/20 p-2.5 rounded-lg text-green-400">
+            <div className="bg-green-50/20 p-2.5 rounded-lg text-white-400">
               <Bookmark size={18} />
             </div>
             <div>
