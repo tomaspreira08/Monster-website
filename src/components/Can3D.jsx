@@ -3,7 +3,65 @@ import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 
-function createCanTexture({ canColor, patternColor, selectedPattern, customName, flavorName }) {
+const FONT_CONFIGS = {
+  impact: {
+    family: 'Impact, "Arial Black", sans-serif',
+    weight: '900',
+    italic: false,
+  },
+  cyber: {
+    family: 'Orbitron, Rajdhani, "Segoe UI", sans-serif',
+    weight: '800',
+    italic: false,
+  },
+  street: {
+    family: '"Arial Black", Impact, sans-serif',
+    weight: '900',
+    italic: true,
+  },
+  mono: {
+    family: '"Courier New", Consolas, monospace',
+    weight: '700',
+    italic: false,
+  },
+  classic: {
+    family: 'Georgia, "Times New Roman", serif',
+    weight: '700',
+    italic: true,
+  },
+  gothic: {
+    family: '"UnifrakturMaguntia", "Old English Text MT", Georgia, serif',
+    weight: '400',
+    italic: false,
+  },
+  arcade: {
+    family: '"Press Start 2P", "VT323", "Courier New", monospace',
+    weight: '400',
+    italic: false,
+  },
+  brush: {
+    family: '"Brush Script MT", "Segoe Script", cursive',
+    weight: '700',
+    italic: true,
+  },
+};
+
+function getCanvasFont(fontStyle, size) {
+  const cfg = FONT_CONFIGS[fontStyle] || FONT_CONFIGS.impact;
+  const stylePrefix = cfg.italic ? 'italic ' : '';
+  const finalSize = Math.round(size);
+  return `${stylePrefix}${cfg.weight} ${finalSize}px ${cfg.family}`;
+}
+
+function createCanTexture({
+  canColor,
+  patternColor,
+  selectedPattern,
+  customName,
+  flavorName,
+  fontStyle = 'impact',
+  fontScale = 1,
+}) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 1024;
@@ -19,7 +77,6 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   ctx.strokeStyle = patternColor;
 
   if (selectedPattern === 'claws') {
-    // Riscas rasgadas diagonais por toda a lata
     ctx.globalAlpha = 0.35;
     for (let i = -500; i < 1500; i += 90) {
       ctx.beginPath();
@@ -31,7 +88,6 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
       ctx.fill();
     }
   } else if (selectedPattern === 'cyber') {
-    // Grelha tecnológica
     ctx.globalAlpha = 0.4;
     ctx.lineWidth = 4;
     for (let x = 0; x < 1024; x += 64) {
@@ -47,7 +103,6 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
       ctx.stroke();
     }
   } else if (selectedPattern === 'camo') {
-    // Manchas camufladas
     ctx.globalAlpha = 0.35;
     for (let i = 0; i < 45; i++) {
       const x = (i * 197) % 1024;
@@ -58,12 +113,100 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
       ctx.fill();
     }
   } else if (selectedPattern === 'carbon') {
-    // Pontos de fibra de carbono
     ctx.globalAlpha = 0.4;
     for (let x = 0; x < 1024; x += 24) {
       for (let y = 0; y < 1024; y += 24) {
         ctx.fillRect(x, y, 10, 10);
       }
+    }
+  } else if (selectedPattern === 'hex') {
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 3;
+    const r = 36;
+    const dx = r * 1.5;
+    const dy = r * Math.sqrt(3);
+    for (let col = 0; col < 22; col++) {
+      for (let row = 0; row < 20; row++) {
+        const cx = col * dx;
+        const cy = row * dy + (col % 2 === 1 ? dy / 2 : 0);
+        ctx.beginPath();
+        for (let a = 0; a < 6; a++) {
+          const angle = (Math.PI / 3) * a;
+          const px = cx + r * Math.cos(angle);
+          const py = cy + r * Math.sin(angle);
+          if (a === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  } else if (selectedPattern === 'lightning') {
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 5;
+    for (let bolt = 0; bolt < 14; bolt++) {
+      let lx = (bolt * 79) % 1024;
+      let ly = 0;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      while (ly < 1024) {
+        ly += 64;
+        lx += ((bolt * 37 + ly) % 70) - 35;
+        ctx.lineTo(lx, ly);
+      }
+      ctx.stroke();
+    }
+  } else if (selectedPattern === 'splatter') {
+    ctx.globalAlpha = 0.4;
+    for (let i = 0; i < 110; i++) {
+      const sx = (i * 251 + 43) % 1024;
+      const sy = (i * 419 + 17) % 1024;
+      const sr = 6 + (i % 7) * 5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc((sx + 25) % 1024, (sy + 18) % 1024, sr * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (selectedPattern === 'topo') {
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 3;
+    for (let y = -60; y < 1100; y += 38) {
+      ctx.beginPath();
+      for (let x = 0; x <= 1024; x += 16) {
+        const wave =
+          Math.sin(x * 0.012 + y * 0.01) * 28 +
+          Math.cos(x * 0.025 - y * 0.015) * 14;
+        if (x === 0) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+  } else if (selectedPattern === 'zebra') {
+    ctx.globalAlpha = 0.35;
+    for (let y = -40; y < 1080; y += 72) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 1024; x += 32) {
+        const offset = Math.sin(x * 0.018 + y * 0.03) * 22;
+        ctx.lineTo(x, y + offset);
+      }
+      for (let x = 1024; x >= 0; x -= 32) {
+        const offset = Math.sin(x * 0.018 + y * 0.03) * 22 + 26;
+        ctx.lineTo(x, y + offset);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (selectedPattern === 'glitch') {
+    ctx.globalAlpha = 0.42;
+    for (let i = 0; i < 75; i++) {
+      const gx = (i * 173) % 980;
+      const gy = (i * 293) % 1010;
+      const gw = 35 + (i % 6) * 28;
+      const gh = 6 + (i % 3) * 6;
+      ctx.fillRect(gx, gy, gw, gh);
     }
   }
   ctx.restore();
@@ -75,13 +218,12 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // 3. Desenhar o Logótipo das 3 Garras da Monster no Centro (x = 512)
+  // 3. Logótipo das 3 Garras da Monster no Centro (x = 512)
   ctx.save();
   ctx.fillStyle = patternColor;
   ctx.shadowColor = 'rgba(0,0,0,0.9)';
   ctx.shadowBlur = 20;
 
-  // Garra Esquerda
   ctx.beginPath();
   ctx.moveTo(410, 310);
   ctx.lineTo(445, 330);
@@ -93,7 +235,6 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   ctx.closePath();
   ctx.fill();
 
-  // Garra Central (mais comprida)
   ctx.beginPath();
   ctx.moveTo(495, 290);
   ctx.lineTo(535, 315);
@@ -105,7 +246,6 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   ctx.closePath();
   ctx.fill();
 
-  // Garra Direita
   ctx.beginPath();
   ctx.moveTo(580, 315);
   ctx.lineTo(620, 340);
@@ -118,10 +258,11 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   ctx.fill();
   ctx.restore();
 
-  // 4. Texto Personalizado no Topo da Lata
+  // 4. Texto Personalizado no Topo da Lata (com escala ajustável)
   ctx.save();
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 34px sans-serif';
+  const baseCustomSize = fontStyle === 'arcade' ? 28 : 38;
+  ctx.font = getCanvasFont(fontStyle, baseCustomSize * fontScale);
   ctx.textAlign = 'center';
   ctx.shadowColor = 'rgba(0,0,0,0.9)';
   ctx.shadowBlur = 10;
@@ -131,17 +272,17 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   // 5. Tipografia "MONSTER ENERGY" e Sabor em baixo
   ctx.save();
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 46px sans-serif';
+  ctx.font = getCanvasFont(fontStyle, fontStyle === 'arcade' ? 36 : 48);
   ctx.textAlign = 'center';
   ctx.shadowColor = 'rgba(0,0,0,0.95)';
   ctx.shadowBlur = 12;
   ctx.fillText('MONSTER', 512, 790);
 
-  ctx.font = '700 22px sans-serif';
+  ctx.font = getCanvasFont(fontStyle, fontStyle === 'arcade' ? 16 : 22);
   ctx.fillStyle = '#E4E4E7';
   ctx.fillText('E N E R G Y', 512, 825);
 
-  ctx.font = '900 26px sans-serif';
+  ctx.font = getCanvasFont(fontStyle, fontStyle === 'arcade' ? 20 : 28);
   ctx.fillStyle = patternColor;
   ctx.fillText((flavorName || 'EDITION').toUpperCase(), 512, 870);
 
@@ -156,14 +297,29 @@ function createCanTexture({ canColor, patternColor, selectedPattern, customName,
   return texture;
 }
 
-function CylinderCan({ canColor, patternColor, selectedPattern, customName, flavorName }) {
+function CylinderCan({
+  canColor,
+  patternColor,
+  selectedPattern,
+  customName,
+  flavorName,
+  fontStyle,
+  fontScale,
+}) {
   const texture = useMemo(() => {
-    return createCanTexture({ canColor, patternColor, selectedPattern, customName, flavorName });
-  }, [canColor, patternColor, selectedPattern, customName, flavorName]);
+    return createCanTexture({
+      canColor,
+      patternColor,
+      selectedPattern,
+      customName,
+      flavorName,
+      fontStyle,
+      fontScale,
+    });
+  }, [canColor, patternColor, selectedPattern, customName, flavorName, fontStyle, fontScale]);
 
   return (
-    <group rotation={[0, -Math.PI / 2, 0]}>
-      {/* Corpo Principal da Lata com a Textura Embrulhada */}
+    <group rotation={[0, -Math.PI, 0]}>
       <mesh position={[0, 0, 0]}>
         <cylinderGeometry args={[1.2, 1.2, 4.5, 64]} />
         <meshStandardMaterial
@@ -173,19 +329,16 @@ function CylinderCan({ canColor, patternColor, selectedPattern, customName, flav
         />
       </mesh>
 
-      {/* Rebordo Superior Metálico */}
       <mesh position={[0, 2.32, 0]}>
         <cylinderGeometry args={[1.05, 1.2, 0.22, 64]} />
         <meshStandardMaterial color="#e4e4e7" metalness={0.95} roughness={0.15} />
       </mesh>
 
-      {/* Tampa Prateada */}
       <mesh position={[0, 2.44, 0]}>
         <cylinderGeometry args={[1.05, 1.05, 0.04, 64]} />
         <meshStandardMaterial color="#d4d4d8" metalness={0.95} roughness={0.2} />
       </mesh>
 
-      {/* Rebordo Inferior Metálico */}
       <mesh position={[0, -2.32, 0]}>
         <cylinderGeometry args={[1.2, 1.05, 0.22, 64]} />
         <meshStandardMaterial color="#a1a1aa" metalness={0.95} roughness={0.2} />
@@ -194,10 +347,18 @@ function CylinderCan({ canColor, patternColor, selectedPattern, customName, flav
   );
 }
 
-export default function CanScene({ canColor, patternColor, selectedPattern, customName, flavorName }) {
+export default function CanScene({
+  canColor,
+  patternColor,
+  selectedPattern,
+  customName,
+  flavorName,
+  fontStyle,
+  fontScale,
+}) {
   return (
     <div className="w-full h-full relative cursor-grab active:cursor-grabbing">
-      <Canvas camera={{ position: [0, 0, 5.8], fov: 48 }}>
+      <Canvas camera={{ position: [0, 0, 6.8], fov: 48 }}>
         <ambientLight intensity={1.6} />
         <directionalLight position={[5, 5, 5]} intensity={2.2} />
         <directionalLight position={[-5, 2, -5]} intensity={1.2} />
@@ -208,6 +369,8 @@ export default function CanScene({ canColor, patternColor, selectedPattern, cust
           selectedPattern={selectedPattern}
           customName={customName}
           flavorName={flavorName}
+          fontStyle={fontStyle}
+          fontScale={fontScale}
         />
 
         <OrbitControls

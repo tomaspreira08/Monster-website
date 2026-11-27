@@ -10,10 +10,26 @@ const PATTERNS = [
   { id: 'cyber', name: 'Cyber' },
   { id: 'camo', name: 'Camo' },
   { id: 'carbon', name: 'Carbono' },
+  { id: 'hex', name: 'Hexágonos' },
+  { id: 'lightning', name: 'Relâmpagos' },
+  { id: 'splatter', name: 'Splatter' },
+  { id: 'topo', name: 'Topográfico' },
+  { id: 'zebra', name: 'Zebra' },
+  { id: 'glitch', name: 'Glitch' },
+];
+
+const FONTS = [
+  { id: 'impact', name: 'Impacto', css: 'font-black tracking-tight not-italic', style: { fontFamily: 'Impact, "Arial Black", sans-serif' } },
+  { id: 'cyber', name: 'Futurista', css: 'font-extrabold tracking-widest uppercase not-italic', style: { fontFamily: 'Orbitron, Rajdhani, sans-serif' } },
+  { id: 'street', name: 'Street', css: 'font-black italic tracking-normal', style: { fontFamily: '"Arial Black", Impact, sans-serif' } },
+  { id: 'mono', name: 'Mono', css: 'font-mono font-bold tracking-tight not-italic', style: { fontFamily: '"Courier New", monospace' } },
+  { id: 'classic', name: 'Clássica', css: 'font-serif font-bold italic', style: { fontFamily: 'Georgia, serif' } },
+  { id: 'gothic', name: 'Gótica', css: 'font-normal tracking-normal not-italic', style: { fontFamily: '"UnifrakturMaguntia", "Old English Text MT", Georgia, serif' } },
+  { id: 'arcade', name: 'Arcade', css: 'font-normal tracking-tight not-italic text-[10px]', style: { fontFamily: '"Press Start 2P", "VT323", "Courier New", monospace' } },
+  { id: 'brush', name: 'Brush', css: 'font-bold italic tracking-normal text-sm', style: { fontFamily: '"Brush Script MT", "Segoe Script", cursive' } },
 ];
 
 export default function Customizer({ flavor, initialData, isEditing, onBack, onSave }) {
-  // Se vier do Quiz ou de um Save, já traz sabor. Se vier do Zero, fica null.
   const [selectedFlavor, setSelectedFlavor] = useState(
     initialData?.flavorName
       ? FLAVORS.find(f => f.name === initialData.flavorName) || { name: initialData.flavorName, color: initialData.patternColor }
@@ -24,15 +40,25 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
   const [selectedPattern, setSelectedPattern] = useState(initialData ? initialData.selectedPattern : 'claws');
   const [patternColor, setPatternColor] = useState(initialData ? initialData.patternColor : '#84cc16');
   const [customName, setCustomName] = useState(initialData ? initialData.customName : 'O TEU NOME AQUI');
-  
-  // Se não houver sabor selecionado, abre logo na aba 'flavor' para o user escolher
+  const [fontStyle, setFontStyle] = useState(initialData?.fontStyle || 'impact');
+  const [fontScale, setFontScale] = useState(initialData?.fontScale || 1);
+
   const [activeTab, setActiveTab] = useState(!selectedFlavor ? 'flavor' : 'color');
 
   const handleSelectFlavor = (item) => {
     setSelectedFlavor(item);
-    // Opcional: adapta a cor das garras/detalhes à cor do sabor escolhido
     setPatternColor(item.color);
   };
+
+  const decreaseFont = () => {
+    setFontScale((prev) => Math.max(0.7, Number((prev - 0.1).toFixed(2))));
+  };
+
+  const increaseFont = () => {
+    setFontScale((prev) => Math.min(1.4, Number((prev + 0.1).toFixed(2))));
+  };
+
+  const currentFont = FONTS.find(f => f.id === fontStyle);
 
   return (
     <div className="flex flex-col h-full justify-between bg-zinc-950 text-white select-none">
@@ -62,6 +88,8 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
               canColor,
               patternColor,
               selectedPattern,
+              fontStyle,
+              fontScale,
               customName: customName || 'Edição Limitada',
               date: new Date().toLocaleDateString()
             });
@@ -84,6 +112,8 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
           selectedPattern={selectedPattern}
           customName={customName}
           flavorName={selectedFlavor ? selectedFlavor.name : 'ESCOLHE UM SABOR'}
+          fontStyle={fontStyle}
+          fontScale={fontScale}
         />
       </div>
 
@@ -133,7 +163,7 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
         </div>
 
         {/* Conteúdo das Tabs */}
-        <div className="min-h-[135px] flex flex-col justify-center">
+        <div className="min-h-[145px] flex flex-col justify-center">
           
           {/* ABA 1: SABORES */}
           {activeTab === 'flavor' && (
@@ -203,12 +233,12 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
 
           {/* ABA 3: PADRÃO */}
           {activeTab === 'pattern' && (
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-2 max-h-[145px] overflow-y-auto pr-1">
               {PATTERNS.map((pat) => (
                 <button
                   key={pat.id}
                   onClick={() => setSelectedPattern(pat.id)}
-                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider cursor-pointer transition-all ${
+                  className={`p-2.5 rounded-xl border text-xs font-bold uppercase tracking-wider cursor-pointer transition-all ${
                     selectedPattern === pat.id
                       ? 'bg-green-500/20 border-green-500 text-green-400'
                       : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
@@ -220,20 +250,71 @@ export default function Customizer({ flavor, initialData, isEditing, onBack, onS
             </div>
           )}
 
-          {/* ABA 4: TEXTO */}
+          {/* ABA 4: TEXTO, FONTE E TAMANHO */}
           {activeTab === 'text' && (
-            <div className="space-y-2">
-              <label className="text-[11px] text-zinc-400 uppercase font-semibold block">
-                Nome da Edição (Máx. 18 caracteres)
-              </label>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] text-zinc-400 uppercase font-semibold">
+                  Nome da Edição
+                </label>
+
+                <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-lg px-2 py-0.5">
+                  <button
+                    type="button"
+                    onClick={decreaseFont}
+                    className="text-xs font-bold text-zinc-300 hover:text-green-400 px-1 cursor-pointer"
+                    title="Diminuir letra"
+                  >
+                    A-
+                  </button>
+                  <span className="text-[10px] font-mono text-zinc-400 w-9 text-center">
+                    {Math.round(fontScale * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={increaseFont}
+                    className="text-xs font-bold text-zinc-300 hover:text-green-400 px-1 cursor-pointer"
+                    title="Aumentar letra"
+                  >
+                    A+
+                  </button>
+                </div>
+              </div>
+
               <input
                 type="text"
-                maxLength={18}
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="Ex: EDIÇÃO TOMÁS"
-                className="w-full bg-zinc-950 border border-zinc-800 focus:border-green-500 rounded-xl px-4 py-3 text-sm font-bold text-white outline-none uppercase"
+                style={{
+                  ...currentFont?.style,
+                  fontSize: `${Math.round(14 * fontScale)}px`,
+                }}
+                className="w-full bg-zinc-950 border border-zinc-800 focus:border-green-500 rounded-xl px-4 py-2 text-white outline-none uppercase"
               />
+
+              <div>
+                <span className="text-[11px] text-zinc-400 uppercase font-semibold block mb-1">
+                  Fonte do Texto
+                </span>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {FONTS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setFontStyle(f.id)}
+                      style={f.style}
+                      className={`px-3 py-1.5 rounded-lg border text-xs shrink-0 cursor-pointer transition-all ${f.css} ${
+                        fontStyle === f.id
+                          ? 'bg-green-500/20 border-green-500 text-green-400'
+                          : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                      }`}
+                    >
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 
