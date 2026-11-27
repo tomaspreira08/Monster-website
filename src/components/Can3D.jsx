@@ -386,7 +386,7 @@ export default function CanScene({
       <img
         src="/360_3.png"
         alt="Rotação 360 graus"
-        className={`absolute top-3 right-3 z-10 w-12 h-12 
+        className={`absolute top-3 right-3 z-10 w-25 h-12 
           `}
       />
 
