@@ -86,18 +86,23 @@ function MiniColorPicker({ value, onChange, label }) {
   const boxRef = useRef(null);
   const hueRef = useRef(null);
   const [hsv, setHsv] = useState(() => hexToHsv(value));
-  const [hexInput, setHexInput] = useState(value.toUpperCase());
+  const [hexInput, setHexInput] = useState((value || '#000000').toUpperCase());
   const [draggingBox, setDraggingBox] = useState(false);
   const [draggingHue, setDraggingHue] = useState(false);
+
+  const hsvRef = useRef(hsv);
+  hsvRef.current = hsv;
+
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     const upper = (value || '#000000').toUpperCase();
     setHexInput(upper);
     if (/^#[0-9A-F]{6}$/.test(upper)) {
-      const nextHsv = hexToHsv(upper);
       setHsv(prev => {
         if (hsvToHex(prev.h, prev.s, prev.v) === upper) return prev;
-        return nextHsv;
+        return hexToHsv(upper);
       });
     }
   }, [value]);
@@ -105,60 +110,76 @@ function MiniColorPicker({ value, onChange, label }) {
   const updateFromBox = (clientX, clientY) => {
     if (!boxRef.current) return;
     const rect = boxRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
     const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
     const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
     const s = Math.round((x / rect.width) * 100);
     const v = Math.round((1 - y / rect.height) * 100);
-    const next = { ...hsv, s, v };
+
+    const next = { ...hsvRef.current, s, v };
+    hsvRef.current = next;
     setHsv(next);
+
     const hex = hsvToHex(next.h, next.s, next.v);
     setHexInput(hex);
-    onChange(hex);
+    onChangeRef.current(hex);
   };
 
   const updateFromHue = (clientX) => {
     if (!hueRef.current) return;
     const rect = hueRef.current.getBoundingClientRect();
+    if (!rect.width) return;
+
     const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
     const h = Math.round((x / rect.width) * 360);
-    const next = { ...hsv, h };
+
+    const next = { ...hsvRef.current, h };
+    hsvRef.current = next;
     setHsv(next);
+
     const hex = hsvToHex(next.h, next.s, next.v);
     setHexInput(hex);
-    onChange(hex);
+    onChangeRef.current(hex);
   };
 
   useEffect(() => {
+    if (!draggingBox && !draggingHue) return;
+
     const handleMove = (e) => {
-      const point = e.touches ? e.touches[0] : e;
+      if (e.cancelable) e.preventDefault();
+      const point = e.touches && e.touches.length ? e.touches[0] : e;
       if (draggingBox) updateFromBox(point.clientX, point.clientY);
       if (draggingHue) updateFromHue(point.clientX);
     };
+
     const handleUp = () => {
       setDraggingBox(false);
       setDraggingHue(false);
     };
-    if (draggingBox || draggingHue) {
-      window.addEventListener('mousemove', handleMove);
-      window.addEventListener('mouseup', handleUp);
-      window.addEventListener('touchmove', handleMove);
-      window.addEventListener('touchend', handleUp);
-    }
+
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', handleUp);
+    window.addEventListener('touchmove', handleMove, { passive: false });
+    window.addEventListener('touchend', handleUp);
+
     return () => {
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseup', handleUp);
       window.removeEventListener('touchmove', handleMove);
       window.removeEventListener('touchend', handleUp);
     };
-  });
+  }, [draggingBox, draggingHue]);
 
   const handleHexChange = (e) => {
     let val = e.target.value.toUpperCase();
     if (!val.startsWith('#')) val = '#' + val.replace('#', '');
     setHexInput(val);
     if (/^#[0-9A-F]{6}$/.test(val)) {
-      setHsv(hexToHsv(val));
-      onChange(val);
+      const next = hexToHsv(val);
+      hsvRef.current = next;
+      setHsv(next);
+      onChangeRef.current(val);
     }
   };
 
@@ -187,17 +208,20 @@ function MiniColorPicker({ value, onChange, label }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-[1fr_76px] gap-2.5 items-center">
+      <div className="grid grid-cols-[1fr_84px] gap-2.5 items-center">
         {/* Quadro Sat / Valor */}
         <div
           ref={boxRef}
           onMouseDown={(e) => {
+            e.preventDefault();
             setDraggingBox(true);
             updateFromBox(e.clientX, e.clientY);
           }}
           onTouchStart={(e) => {
+            if (e.cancelable) e.preventDefault();
             setDraggingBox(true);
-            updateFromBox(e.touches[0].clientX, e.touches[0].clientY);
+            const t = e.touches[0];
+            updateFromBox(t.clientX, t.clientY);
           }}
           className="relative h-14 rounded-lg cursor-crosshair overflow-hidden border border-zinc-700 touch-none"
           style={{
@@ -207,7 +231,7 @@ function MiniColorPicker({ value, onChange, label }) {
           }}
         >
           <div
-            className="w-3 h-3 rounded-full border-2 border-white shadow-[0_0_3px_#000] -translate-x-1.5 -translate-y-1.5 pointer-events-none"
+            className="absolute w-3.5 h-3.5 rounded-full border-2 border-white shadow-[0_0_4px_rgba(0,0,0,0.9)] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
             style={{
               left: `${hsv.s}%`,
               top: `${100 - hsv.v}%`,
@@ -215,25 +239,28 @@ function MiniColorPicker({ value, onChange, label }) {
           />
         </div>
 
-        {/* Barra de Matiz + Swatches rápidos */}
+        {/* Barra de Matiz (Hue) */}
         <div className="space-y-1.5">
           <div
             ref={hueRef}
             onMouseDown={(e) => {
+              e.preventDefault();
               setDraggingHue(true);
               updateFromHue(e.clientX);
             }}
             onTouchStart={(e) => {
+              if (e.cancelable) e.preventDefault();
               setDraggingHue(true);
-              updateFromHue(e.touches[0].clientX);
+              const t = e.touches[0];
+              updateFromHue(t.clientX);
             }}
-            className="relative h-3 rounded-full cursor-pointer border border-zinc-700 touch-none"
+            className="relative h-3.5 rounded-full cursor-pointer border border-zinc-700 touch-none"
             style={{
               background: 'linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)',
             }}
           >
             <div
-              className="w-2.5 h-3.5 rounded-sm bg-white border border-black -translate-x-1 -translate-y-[1px] pointer-events-none"
+              className="absolute top-1/2 w-2.5 h-4 rounded-sm bg-white border border-black shadow-[0_0_2px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none"
               style={{ left: `${(hsv.h / 360) * 100}%` }}
             />
           </div>
